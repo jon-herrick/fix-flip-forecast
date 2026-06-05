@@ -33,3 +33,9 @@ data/deal_log.csv
 # IDE
 .vscode/
 .idea/
+
+# Dashboard build output (Vercel builds from source)
+dashboard/dist/
+
+# Node
+dashboard/node_modules/

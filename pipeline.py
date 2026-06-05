@@ -58,6 +58,7 @@ FRED_SERIES = {
     # Retail / Consumer
     "retail_sales":           "RSAFS",          # Advance retail sales
     "real_disposable_income": "DSPIC96",        # Real disposable personal income
+    "cpi_shelter":            "CUSR0000SAH1",   # CPI shelter component (leads headline HPI by ~6mo)
 
     # ── California / Orange County specific ──────────────────────────────────
     "ca_unemployment":        "CAUR",           # California unemployment rate
@@ -405,6 +406,18 @@ def build_feature_set(fred_df, yahoo_df, zillow_df, zillow_zip_df=None) -> pd.Da
         merged["ca_vs_national_unemployment"] = (
             merged["ca_unemployment"] - merged["unemployment_rate"]
         )
+
+    # ── Mortgage Rate Volatility (3mo rolling std) ─────────────────────────
+    # High volatility = buyers freeze = harder to exit a flip
+    if "mortgage_rate_30yr" in merged.columns:
+        merged["mortgage_rate_volatility"] = merged["mortgage_rate_30yr"].rolling(3).std()
+
+    # ── CPI Shelter vs Headline CPI ─────────────────────────────────────────
+    # When shelter runs hotter than headline, ARVs accelerate
+    if "cpi_shelter" in merged.columns and "cpi" in merged.columns:
+        merged["cpi_shelter_vs_headline"] = (
+            merged["cpi_shelter"].pct_change(12) - merged["cpi"].pct_change(12)
+        ) * 100
 
     # ── Season / Time Features ──────────────────────────────────────────────
     merged["month"]        = merged.index.month
